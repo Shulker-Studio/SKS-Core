@@ -2,14 +2,14 @@
 
 #include "ll/api/mod/NativeMod.h"
 
-namespace my_mod {
+namespace sks::core {
 
-class MyMod {
+class SksCore {
 
 public:
-    static MyMod& getInstance();
+    static SksCore& getInstance();
 
-    MyMod() : mSelf(*ll::mod::NativeMod::current()) {}
+    SksCore() : mSelf(*ll::mod::NativeMod::current()) {}
 
     [[nodiscard]] ll::mod::NativeMod& getSelf() const { return mSelf; }
 
@@ -30,4 +30,4 @@ private:
     ll::mod::NativeMod& mSelf;
 };
 
-} // namespace my_mod
+} // namespace sks::core
