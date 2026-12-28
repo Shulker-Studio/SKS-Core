@@ -49,9 +49,13 @@ std::string modVersionString(ll::mod::Mod const& mod) {
 } // namespace
 
 void registerCoreCommands() {
-    auto& core = SksCore::getInstance();
-    auto& cmd  = ll::command::CommandRegistrar::getServerInstance()
-                    .getOrCreateCommand("sks", core.translate("sks.cmd.description"), CommandPermissionLevel::Any);
+    auto& core      = SksCore::getInstance();
+    auto& registrar = ll::command::CommandRegistrar::getServerInstance();
+    auto& cmd       = registrar.getOrCreateCommand(
+        "sks",
+        core.translate("sks.cmd.description"),
+        CommandPermissionLevel::Any
+    );
 
     // /sks — open unified hub menu
     cmd.overload().execute([](CommandOrigin const& origin, CommandOutput& output) {
@@ -170,8 +174,14 @@ void registerCoreCommands() {
         output.success(self.translate("sks.cmd.reload.success", locale));
     });
 
-    // /sks papi list
-    cmd.overload().text("papi").text("list").execute([](CommandOrigin const& origin, CommandOutput& output) {
+    auto& papiCmd = registrar.getOrCreateCommand(
+        "papi",
+        core.translate("sks.cmd.papi.description"),
+        CommandPermissionLevel::GameDirectors
+    );
+
+    // /papi list
+    papiCmd.overload().text("list").execute([](CommandOrigin const& origin, CommandOutput& output) {
         auto&      self   = SksCore::getInstance();
         auto const locale = origin.getLocaleCode();
         if (origin.getPermissionsLevel() < CommandPermissionLevel::GameDirectors) {
@@ -192,9 +202,8 @@ void registerCoreCommands() {
         }
     });
 
-    // /sks papi parse <text>
-    cmd.overload<PapiParseParam>()
-        .text("papi")
+    // /papi parse <text>
+    papiCmd.overload<PapiParseParam>()
         .text("parse")
         .required("text")
         .execute([](CommandOrigin const& origin, CommandOutput& output, PapiParseParam const& params) {
