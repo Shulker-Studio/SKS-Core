@@ -9,8 +9,11 @@
 #include "ll/api/event/ListenerBase.h"
 #include "ll/api/mod/NativeMod.h"
 
+#include <mutex>
+#include <set>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace sks::core {
 
@@ -27,6 +30,9 @@ public:
         return mConfig.translate(key, localeHint);
     }
     ReloadConfigResult reload();
+
+    [[nodiscard]] std::vector<std::string> trackedServiceNames() const;
+    void                                   pruneTrackedServiceName(std::string_view name);
 
     [[nodiscard]] DbService&       db() noexcept { return mDb; }
     [[nodiscard]] IdentityService& identity() noexcept { return mIdentity; }
@@ -51,6 +57,10 @@ private:
     IdentityService        mIdentity;
     UiHubService           mUiHub;
     ll::event::ListenerPtr mPlayerJoinListener;
+    ll::event::ListenerPtr mPlayerDisconnectListener;
+    ll::event::ListenerPtr mServiceRegisterListener;
+    mutable std::mutex     mServicesMutex;
+    std::set<std::string>  mTrackedServiceNames;
 };
 
 } // namespace sks::core

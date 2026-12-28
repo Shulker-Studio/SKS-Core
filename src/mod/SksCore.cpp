@@ -6,7 +6,9 @@
 #include "sks/core/CoreReloadEvent.h"
 
 #include "ll/api/event/EventBus.h"
+#include "ll/api/event/player/PlayerDisconnectEvent.h"
 #include "ll/api/event/player/PlayerJoinEvent.h"
+#include "ll/api/event/service/ServiceEvents.h"
 #include "ll/api/mod/RegisterHelper.h"
 
 #include <exception>
@@ -82,7 +84,8 @@ bool SksCore::enable() {
         return false;
     }
 
-    mPlayerJoinListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::PlayerJoinEvent>(
+    auto& bus           = ll::event::EventBus::getInstance();
+    mPlayerJoinListener = bus.emplaceListener<ll::event::PlayerJoinEvent>(
         [this](ll::event::PlayerJoinEvent& ev) {
             auto& player = ev.self();
             if (player.isSimulated()) {
@@ -99,20 +102,71 @@ bool SksCore::enable() {
         ll::event::EventPriority::Highest
     );
 
+    mPlayerDisconnectListener =
+        bus.emplaceListener<ll::event::PlayerDisconnectEvent>([this](ll::event::PlayerDisconnectEvent& ev) {
+            auto& player = ev.self();
+            if (player.isSimulated()) {
+                return;
+            }
+            auto const xuid = player.getXuid();
+            if (!xuid.empty()) {
+                mUiHub.clearNav(xuid);
+            }
+        });
+
+    mServiceRegisterListener = bus.emplaceListener<ll::event::server::ServiceRegisterEvent>(
+        [this](ll::event::server::ServiceRegisterEvent& ev) {
+            auto const& service = ev.service();
+            if (!service) {
+                return;
+            }
+            auto const id = service->getServiceId();
+            if (id.name.empty()) {
+                return;
+            }
+            std::lock_guard lock{mServicesMutex};
+            mTrackedServiceNames.insert(id.name);
+        }
+    );
+
     registerCoreCommands();
     return true;
 }
 
 bool SksCore::disable() {
     getSelf().getLogger().debug("Disabling...");
+    auto& bus = ll::event::EventBus::getInstance();
     if (mPlayerJoinListener) {
-        ll::event::EventBus::getInstance().removeListener(mPlayerJoinListener);
+        bus.removeListener(mPlayerJoinListener);
         mPlayerJoinListener.reset();
     }
+    if (mPlayerDisconnectListener) {
+        bus.removeListener(mPlayerDisconnectListener);
+        mPlayerDisconnectListener.reset();
+    }
+    if (mServiceRegisterListener) {
+        bus.removeListener(mServiceRegisterListener);
+        mServiceRegisterListener.reset();
+    }
+    {
+        std::lock_guard lock{mServicesMutex};
+        mTrackedServiceNames.clear();
+    }
+    mUiHub.clearAll();
     mIdentity.bindDb(nullptr);
     mDb.cancelByOwner("SKS-Core");
     mDb.flushAndStop();
     return true;
+}
+
+std::vector<std::string> SksCore::trackedServiceNames() const {
+    std::lock_guard lock{mServicesMutex};
+    return std::vector<std::string>{mTrackedServiceNames.begin(), mTrackedServiceNames.end()};
+}
+
+void SksCore::pruneTrackedServiceName(std::string_view name) {
+    std::lock_guard lock{mServicesMutex};
+    mTrackedServiceNames.erase(std::string{name});
 }
 
 ReloadConfigResult SksCore::reload() {

@@ -1,17 +1,26 @@
 #include "sks/core/UiHubService.h"
 
+#include "ui/UiHub.h"
+
 namespace sks::core {
 
-struct UiHubService::Impl {};
+struct UiHubService::Impl {
+    UiHub hub;
+};
 
 UiHubService::UiHubService() : mImpl(std::make_unique<Impl>()) {}
 
 UiHubService::~UiHubService() = default;
 
+void UiHubService::clearAll() {
+    try {
+        mImpl->hub.clearAll();
+    } catch (...) {}
+}
+
 bool UiHubService::registerEntry(HubEntry entry) {
     try {
-        static_cast<void>(entry);
-        return false;
+        return mImpl->hub.registerEntry(std::move(entry));
     } catch (...) {
         return false;
     }
@@ -19,15 +28,13 @@ bool UiHubService::registerEntry(HubEntry entry) {
 
 void UiHubService::unregisterEntry(std::string_view entryId) {
     try {
-        static_cast<void>(entryId);
+        mImpl->hub.unregisterEntry(entryId);
     } catch (...) {}
 }
 
 bool UiHubService::invokeEntry(std::string_view entryId, std::string_view playerXuid) const {
     try {
-        static_cast<void>(entryId);
-        static_cast<void>(playerXuid);
-        return false;
+        return mImpl->hub.invokeEntry(entryId, playerXuid);
     } catch (...) {
         return false;
     }
@@ -35,7 +42,7 @@ bool UiHubService::invokeEntry(std::string_view entryId, std::string_view player
 
 std::vector<std::string> UiHubService::getEntryIdsSorted() const {
     try {
-        return {};
+        return mImpl->hub.getEntryIdsSorted();
     } catch (...) {
         return {};
     }
@@ -43,8 +50,7 @@ std::vector<std::string> UiHubService::getEntryIdsSorted() const {
 
 std::string UiHubService::getEntryLabelKey(std::string_view entryId) const {
     try {
-        static_cast<void>(entryId);
-        return {};
+        return mImpl->hub.getEntryLabelKey(entryId);
     } catch (...) {
         return {};
     }
@@ -52,8 +58,7 @@ std::string UiHubService::getEntryLabelKey(std::string_view entryId) const {
 
 std::string UiHubService::getEntryIconPath(std::string_view entryId) const {
     try {
-        static_cast<void>(entryId);
-        return {};
+        return mImpl->hub.getEntryIconPath(entryId);
     } catch (...) {
         return {};
     }
@@ -61,8 +66,7 @@ std::string UiHubService::getEntryIconPath(std::string_view entryId) const {
 
 std::string UiHubService::getFormTitlePrefix(std::string_view formId) const {
     try {
-        static_cast<void>(formId);
-        return {};
+        return mImpl->hub.getFormTitlePrefix(formId);
     } catch (...) {
         return {};
     }
@@ -74,16 +78,13 @@ void UiHubService::pushNav(
     std::function<void(std::string_view)> reopenFn
 ) {
     try {
-        static_cast<void>(ownerMod);
-        static_cast<void>(playerXuid);
-        static_cast<void>(reopenFn);
+        mImpl->hub.pushNav(ownerMod, playerXuid, std::move(reopenFn));
     } catch (...) {}
 }
 
 bool UiHubService::popAndOpenNav(std::string_view playerXuid) {
     try {
-        static_cast<void>(playerXuid);
-        return false;
+        return mImpl->hub.popAndOpenNav(playerXuid);
     } catch (...) {
         return false;
     }
@@ -91,13 +92,13 @@ bool UiHubService::popAndOpenNav(std::string_view playerXuid) {
 
 void UiHubService::clearNav(std::string_view playerXuid) {
     try {
-        static_cast<void>(playerXuid);
+        mImpl->hub.clearNav(playerXuid);
     } catch (...) {}
 }
 
 void UiHubService::unregisterByOwner(std::string_view ownerMod) {
     try {
-        static_cast<void>(ownerMod);
+        mImpl->hub.unregisterByOwner(ownerMod);
     } catch (...) {}
 }
 

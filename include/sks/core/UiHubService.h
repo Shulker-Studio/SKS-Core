@@ -21,6 +21,8 @@ class UiHubService {
     ~UiHubService();
     friend class SksCore;
 
+    void clearAll();
+
 public:
     SKS_DISABLE_COPY_AND_MOVE(UiHubService);
 
