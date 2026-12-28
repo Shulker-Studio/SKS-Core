@@ -4,6 +4,7 @@
 #include "sks/core/DbService.h"
 #include "sks/core/IdentityService.h"
 #include "sks/core/Macro.h"
+#include "sks/core/PlaceholderService.h"
 #include "sks/core/UiHubService.h"
 
 #include "ll/api/event/ListenerBase.h"
@@ -34,9 +35,10 @@ public:
     [[nodiscard]] std::vector<std::string> trackedServiceNames() const;
     void                                   pruneTrackedServiceName(std::string_view name);
 
-    [[nodiscard]] DbService&       db() noexcept { return mDb; }
-    [[nodiscard]] IdentityService& identity() noexcept { return mIdentity; }
-    [[nodiscard]] UiHubService&    uiHub() noexcept { return mUiHub; }
+    [[nodiscard]] DbService&          db() noexcept { return mDb; }
+    [[nodiscard]] IdentityService&    identity() noexcept { return mIdentity; }
+    [[nodiscard]] UiHubService&       uiHub() noexcept { return mUiHub; }
+    [[nodiscard]] PlaceholderService& placeholder() noexcept { return mPlaceholder; }
 
     /// @return True if the mod is loaded successfully.
     bool load();
@@ -56,6 +58,7 @@ private:
     DbService              mDb;
     IdentityService        mIdentity;
     UiHubService           mUiHub;
+    PlaceholderService     mPlaceholder;
     ll::event::ListenerPtr mPlayerJoinListener;
     ll::event::ListenerPtr mPlayerDisconnectListener;
     ll::event::ListenerPtr mServiceRegisterListener;

@@ -2,6 +2,7 @@
 
 #include "mod/SksCore.h"
 #include "sks/core/Core.h"
+#include "sks/core/PlaceholderService.h"
 #include "ui/UiHub.h"
 
 #include "ll/api/command/CommandHandle.h"
@@ -12,6 +13,7 @@
 #include "mc/server/commands/CommandOrigin.h"
 #include "mc/server/commands/CommandOutput.h"
 #include "mc/server/commands/CommandPermissionLevel.h"
+#include "mc/server/commands/CommandRawText.h"
 #include "mc/world/actor/player/Player.h"
 
 #include "fmt/format.h"
@@ -23,6 +25,10 @@ namespace sks::core {
 
 struct ServicesParam {
     std::string name;
+};
+
+struct PapiParseParam {
+    CommandRawText text;
 };
 
 namespace {
@@ -163,6 +169,55 @@ void registerCoreCommands() {
         }
         output.success(self.translate("sks.cmd.reload.success", locale));
     });
+
+    // /sks papi list
+    cmd.overload().text("papi").text("list").execute([](CommandOrigin const& origin, CommandOutput& output) {
+        auto&      self   = SksCore::getInstance();
+        auto const locale = origin.getLocaleCode();
+        if (origin.getPermissionsLevel() < CommandPermissionLevel::GameDirectors) {
+            output.error(self.translate("sks.cmd.papi.no_permission", locale));
+            return;
+        }
+
+        auto const keys = placeholder().getRegisteredKeys();
+        if (keys.empty()) {
+            output.success(self.translate("sks.cmd.papi.list.empty", locale));
+            return;
+        }
+
+        output.success(self.translate("sks.cmd.papi.list.header", locale));
+        for (auto const& key : keys) {
+            auto const owner = placeholder().getPlaceholderOwner(key);
+            output.success("§7- §f{} §8[{}]", key, owner);
+        }
+    });
+
+    // /sks papi parse <text>
+    cmd.overload<PapiParseParam>()
+        .text("papi")
+        .text("parse")
+        .required("text")
+        .execute([](CommandOrigin const& origin, CommandOutput& output, PapiParseParam const& params) {
+            auto&      self   = SksCore::getInstance();
+            auto const locale = origin.getLocaleCode();
+            if (origin.getPermissionsLevel() < CommandPermissionLevel::GameDirectors) {
+                output.error(self.translate("sks.cmd.papi.no_permission", locale));
+                return;
+            }
+
+            std::string playerXuid;
+            if (origin.getOriginType() == CommandOriginType::Player) {
+                if (auto* entity = origin.getEntity(); entity != nullptr) {
+                    auto* player = static_cast<Player*>(entity);
+                    if (!player->isSimulated()) {
+                        playerXuid = player->getXuid();
+                    }
+                }
+            }
+
+            auto const resolved = placeholder().resolve(params.text.mText, playerXuid);
+            output.success(formatI18n1(self.translate("sks.cmd.papi.parse.result", locale), resolved));
+        });
 }
 
 } // namespace sks::core

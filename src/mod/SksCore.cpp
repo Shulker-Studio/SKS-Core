@@ -84,6 +84,8 @@ bool SksCore::enable() {
         return false;
     }
 
+    mPlaceholder.registerBuiltins();
+
     auto& bus           = ll::event::EventBus::getInstance();
     mPlayerJoinListener = bus.emplaceListener<ll::event::PlayerJoinEvent>(
         [this](ll::event::PlayerJoinEvent& ev) {
@@ -152,6 +154,7 @@ bool SksCore::disable() {
         std::lock_guard lock{mServicesMutex};
         mTrackedServiceNames.clear();
     }
+    mPlaceholder.clearAll();
     mUiHub.clearAll();
     mIdentity.bindDb(nullptr);
     mDb.cancelByOwner("SKS-Core");
@@ -210,6 +213,14 @@ IdentityService& identity() {
 UiHubService& uiHub() {
     try {
         return SksCore::getInstance().uiHub();
+    } catch (...) {
+        std::terminate();
+    }
+}
+
+PlaceholderService& placeholder() {
+    try {
+        return SksCore::getInstance().placeholder();
     } catch (...) {
         std::terminate();
     }
