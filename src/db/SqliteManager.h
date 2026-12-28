@@ -72,6 +72,7 @@ private:
 
     struct WriteTask {
         WriteKind                                            kind = WriteKind::Dml;
+        std::string                                          ownerMod;
         std::string                                          sql;
         std::vector<DbValue>                                 params;
         std::vector<DbStatement>                             stmts;
@@ -83,7 +84,11 @@ private:
 
     std::shared_ptr<PendingCallback>
          registerCallback(std::string_view ownerMod, std::function<void(ll::Expected<int64_t> const&)> onDone);
-    void dispatchCallback(std::shared_ptr<PendingCallback> slot, ll::Expected<int64_t> result) const;
+    void dispatchCallback(
+        std::string_view                 ownerMod,
+        std::shared_ptr<PendingCallback> slot,
+        ll::Expected<int64_t>            result
+    ) const;
 
     void                  writerLoop();
     void                  executeBatchDml(std::vector<WriteTask>& batch);

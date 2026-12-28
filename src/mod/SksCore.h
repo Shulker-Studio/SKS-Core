@@ -6,6 +6,7 @@
 #include "sks/core/Macro.h"
 #include "sks/core/UiHubService.h"
 
+#include "ll/api/event/ListenerBase.h"
 #include "ll/api/mod/NativeMod.h"
 
 #include <string>
@@ -44,11 +45,12 @@ private:
     SksCore();
     ~SksCore();
 
-    ll::mod::NativeMod& mSelf;
-    CoreConfigManager   mConfig;
-    DbService           mDb;
-    IdentityService     mIdentity;
-    UiHubService        mUiHub;
+    ll::mod::NativeMod&    mSelf;
+    CoreConfigManager      mConfig;
+    DbService              mDb;
+    IdentityService        mIdentity;
+    UiHubService           mUiHub;
+    ll::event::ListenerPtr mPlayerJoinListener;
 };
 
 } // namespace sks::core

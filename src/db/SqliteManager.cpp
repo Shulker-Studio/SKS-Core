@@ -1,5 +1,7 @@
 #include "db/SqliteManager.h"
 
+#include "mod/SksCore.h"
+
 #include "ll/api/thread/ServerThreadExecutor.h"
 
 #include <sqlite3.h>
@@ -530,6 +532,7 @@ void SqliteManager::executeAsync(
 
     WriteTask task{};
     task.kind          = WriteKind::Dml;
+    task.ownerMod      = std::string{ownerMod};
     task.sql           = std::move(sql);
     task.params        = std::move(params);
     task.asyncCallback = registerCallback(ownerMod, std::move(onDone));
@@ -549,6 +552,7 @@ void SqliteManager::executeTransactionAsync(
 
     WriteTask task{};
     task.kind          = WriteKind::Transaction;
+    task.ownerMod      = std::string{ownerMod};
     task.stmts         = std::move(stmts);
     task.asyncCallback = registerCallback(ownerMod, std::move(onDone));
     mQueue.push_back(std::move(task));
@@ -592,8 +596,21 @@ SqliteManager::registerCallback(std::string_view ownerMod, std::function<void(ll
     return slot;
 }
 
-void SqliteManager::dispatchCallback(std::shared_ptr<PendingCallback> slot, ll::Expected<int64_t> result) const {
+void SqliteManager::dispatchCallback(
+    std::string_view                 ownerMod,
+    std::shared_ptr<PendingCallback> slot,
+    ll::Expected<int64_t>            result
+) const {
     if (!slot || slot->canceled.load(std::memory_order_acquire) || mStopping.load(std::memory_order_acquire)) {
+        if (!result) {
+            try {
+                SksCore::getInstance().getSelf().getLogger().warn(
+                    "Async SQLite write failed (owner='{}'): {}",
+                    ownerMod.empty() ? "<unknown>" : ownerMod,
+                    result.error().message()
+                );
+            } catch (...) {}
+        }
         return;
     }
 
@@ -662,7 +679,11 @@ void SqliteManager::writerLoop() {
 void SqliteManager::executeBatchDml(std::vector<WriteTask>& batch) {
     if (auto beginRes = execSimpleSql(mWriteDb, "BEGIN IMMEDIATE;"); !beginRes) {
         for (auto& task : batch) {
-            dispatchCallback(std::move(task.asyncCallback), ll::makeStringError(beginRes.error().message()));
+            dispatchCallback(
+                task.ownerMod,
+                std::move(task.asyncCallback),
+                ll::makeStringError(beginRes.error().message())
+            );
         }
         return;
     }
@@ -698,13 +719,13 @@ void SqliteManager::executeBatchDml(std::vector<WriteTask>& batch) {
         std::string const commitErr = commitRes.error().message();
         static_cast<void>(execSimpleSql(mWriteDb, "ROLLBACK;"));
         for (auto& task : batch) {
-            dispatchCallback(std::move(task.asyncCallback), ll::makeStringError(commitErr));
+            dispatchCallback(task.ownerMod, std::move(task.asyncCallback), ll::makeStringError(commitErr));
         }
         return;
     }
 
     for (size_t i = 0; i < batch.size(); ++i) {
-        dispatchCallback(std::move(batch[i].asyncCallback), std::move(results[i]));
+        dispatchCallback(batch[i].ownerMod, std::move(batch[i].asyncCallback), std::move(results[i]));
     }
 }
 
@@ -729,7 +750,7 @@ void SqliteManager::executeSingleTask(WriteTask& task) {
     if (task.syncPromise) {
         task.syncPromise->set_value(std::move(result));
     } else {
-        dispatchCallback(std::move(task.asyncCallback), std::move(result));
+        dispatchCallback(task.ownerMod, std::move(task.asyncCallback), std::move(result));
     }
 }
 

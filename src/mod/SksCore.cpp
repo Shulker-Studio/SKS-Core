@@ -6,6 +6,7 @@
 #include "sks/core/CoreReloadEvent.h"
 
 #include "ll/api/event/EventBus.h"
+#include "ll/api/event/player/PlayerJoinEvent.h"
 #include "ll/api/mod/RegisterHelper.h"
 
 #include <exception>
@@ -66,18 +67,50 @@ bool SksCore::load() {
         return false;
     }
 
+    mIdentity.bindDb(&mDb);
     registerCoreReloadEventEmitter();
     return true;
 }
 
 bool SksCore::enable() {
-    getSelf().getLogger().debug("Enabling...");
+    auto& logger = getSelf().getLogger();
+    logger.debug("Enabling...");
+
+    std::string preloadError;
+    if (!mIdentity.preload(preloadError)) {
+        logger.error("Failed to preload IdentityCache: {}", preloadError);
+        return false;
+    }
+
+    mPlayerJoinListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::PlayerJoinEvent>(
+        [this](ll::event::PlayerJoinEvent& ev) {
+            auto& player = ev.self();
+            if (player.isSimulated()) {
+                return;
+            }
+            auto const xuid = player.getXuid();
+            if (xuid.empty()) {
+                return;
+            }
+            auto const uuid = player.getUuid().asString();
+            auto const name = player.getRealName();
+            mIdentity.upsertPlayer(xuid, uuid, name);
+        },
+        ll::event::EventPriority::Highest
+    );
+
     registerCoreCommands();
     return true;
 }
 
 bool SksCore::disable() {
     getSelf().getLogger().debug("Disabling...");
+    if (mPlayerJoinListener) {
+        ll::event::EventBus::getInstance().removeListener(mPlayerJoinListener);
+        mPlayerJoinListener.reset();
+    }
+    mIdentity.bindDb(nullptr);
+    mDb.cancelByOwner("SKS-Core");
     mDb.flushAndStop();
     return true;
 }
