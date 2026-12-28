@@ -1,0 +1,11 @@
+{
+    "sks.cmd.description": "SKS 核心管理与统一入口菜单",
+    "sks.cmd.reload.success": "§a[SKS-Core] 配置与语言文件已重载，并已广播 CoreReloadEvent。",
+    "sks.cmd.reload.failed": "§c[SKS-Core] 重载失败：{0}",
+    "sks.cmd.reload.no_permission": "§c[SKS-Core] 你没有权限执行 /sks reload。",
+    "sks.cmd.reload.db_path_ignored": "§e[SKS-Core] 检测到 dbPath 变更，热重载已忽略（需重启服务器生效）。",
+    "sks.ui.hub.title": "SKS 菜单中心",
+    "sks.ui.prev_page": "上一页",
+    "sks.ui.next_page": "下一页",
+    "sks.ui.back": "返回"
+}

@@ -24,6 +24,9 @@ class DbService {
     ~DbService();
     friend class SksCore;
 
+    ll::Expected<> open(std::string_view dbPathUtf8);
+    void           flushAndStop();
+
 public:
     SKS_DISABLE_COPY_AND_MOVE(DbService);
 

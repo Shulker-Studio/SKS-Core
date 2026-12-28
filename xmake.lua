@@ -50,6 +50,14 @@ target("SKS-Core")
     add_headerfiles("include/(sks/**.h)", "include/(sks/**.hpp)")
     add_files("src/**.cpp")
     add_includedirs("src", "include")
+    after_build(function(target)
+        local langdir = path.join(os.projectdir(), "lang")
+        if os.isdir(langdir) then
+            local outputdir = path.join(os.projectdir(), "bin", target:name(), "lang")
+            os.mkdir(outputdir)
+            os.cp(path.join(langdir, "*"), outputdir)
+        end
+    end)
     if is_config("target_type", "server") then
     --  add_includedirs("src-server")
     --  add_files("src-server/**.cpp")

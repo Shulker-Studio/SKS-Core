@@ -1,11 +1,15 @@
 #pragma once
 
+#include "config/CoreConfig.h"
 #include "sks/core/DbService.h"
 #include "sks/core/IdentityService.h"
 #include "sks/core/Macro.h"
 #include "sks/core/UiHubService.h"
 
 #include "ll/api/mod/NativeMod.h"
+
+#include <string>
+#include <string_view>
 
 namespace sks::core {
 
@@ -16,6 +20,12 @@ public:
     SKS_DISABLE_COPY_AND_MOVE(SksCore);
 
     [[nodiscard]] ll::mod::NativeMod& getSelf() const { return mSelf; }
+
+    [[nodiscard]] CoreConfig  config() const { return mConfig.get(); }
+    [[nodiscard]] std::string translate(std::string_view key, std::string_view localeHint = {}) const {
+        return mConfig.translate(key, localeHint);
+    }
+    ReloadConfigResult reload();
 
     [[nodiscard]] DbService&       db() noexcept { return mDb; }
     [[nodiscard]] IdentityService& identity() noexcept { return mIdentity; }
@@ -35,6 +45,7 @@ private:
     ~SksCore();
 
     ll::mod::NativeMod& mSelf;
+    CoreConfigManager   mConfig;
     DbService           mDb;
     IdentityService     mIdentity;
     UiHubService        mUiHub;

@@ -1,13 +1,37 @@
 #include "mod/SksCore.h"
 
+#include "command/CoreCommand.h"
 #include "event/EventRegistration.h"
 #include "sks/core/Core.h"
+#include "sks/core/CoreReloadEvent.h"
 
+#include "ll/api/event/EventBus.h"
 #include "ll/api/mod/RegisterHelper.h"
 
 #include <exception>
+#include <filesystem>
+#include <string>
+#include <string_view>
 
 namespace sks::core {
+
+namespace {
+
+std::filesystem::path utf8ToPath(std::string_view utf8) {
+    std::u8string u8;
+    u8.reserve(utf8.size());
+    for (char const c : utf8) {
+        u8.push_back(static_cast<char8_t>(c));
+    }
+    return std::filesystem::path{u8};
+}
+
+std::string pathToUtf8(std::filesystem::path const& path) {
+    auto const u8 = path.u8string();
+    return std::string{reinterpret_cast<char const*>(u8.data()), u8.size()};
+}
+
+} // namespace
 
 SksCore& SksCore::getInstance() {
     static SksCore instance;
@@ -19,19 +43,65 @@ SksCore::SksCore() : mSelf(*ll::mod::NativeMod::current()) {}
 SksCore::~SksCore() = default;
 
 bool SksCore::load() {
-    getSelf().getLogger().debug("Loading...");
+    auto& logger = getSelf().getLogger();
+    logger.debug("Loading...");
+
+    auto const configPath = getSelf().getConfigDir() / "config.json";
+    if (!mConfig.load(configPath, logger)) {
+        logger.error("Failed to initialize SKS-Core configuration.");
+        return false;
+    }
+
+    auto const langDir = getSelf().getLangDir();
+    static_cast<void>(mConfig.loadLang(langDir, logger));
+
+    auto const cfg        = mConfig.get();
+    auto       dbFilePath = utf8ToPath(cfg.dbPath);
+    if (dbFilePath.is_relative()) {
+        dbFilePath = getSelf().getDataDir() / dbFilePath;
+    }
+
+    if (auto res = mDb.open(pathToUtf8(dbFilePath)); !res) {
+        logger.error("Failed to open SQLite database '{}': {}", dbFilePath.string(), res.error().message());
+        return false;
+    }
+
     registerCoreReloadEventEmitter();
     return true;
 }
 
 bool SksCore::enable() {
     getSelf().getLogger().debug("Enabling...");
+    registerCoreCommands();
     return true;
 }
 
 bool SksCore::disable() {
     getSelf().getLogger().debug("Disabling...");
+    mDb.flushAndStop();
     return true;
+}
+
+ReloadConfigResult SksCore::reload() {
+    auto& logger     = getSelf().getLogger();
+    auto  configPath = getSelf().getConfigDir() / "config.json";
+    auto  result     = mConfig.reload(configPath, logger);
+    if (!result.ok) {
+        return result;
+    }
+
+    auto const langDir = getSelf().getLangDir();
+    static_cast<void>(mConfig.loadLang(langDir, logger));
+
+    try {
+        ll::event::EventBus::getInstance().publish(CoreReloadEvent{});
+    } catch (std::exception const& e) {
+        logger.error("Exception while publishing CoreReloadEvent: {}", e.what());
+    } catch (...) {
+        logger.error("Unknown exception while publishing CoreReloadEvent.");
+    }
+
+    return result;
 }
 
 DbService& db() {

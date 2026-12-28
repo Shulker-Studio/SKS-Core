@@ -1,0 +1,11 @@
+{
+    "sks.cmd.description": "SKS core management and unified menu hub",
+    "sks.cmd.reload.success": "§a[SKS-Core] Configuration and language files reloaded; CoreReloadEvent dispatched.",
+    "sks.cmd.reload.failed": "§c[SKS-Core] Reload failed: {0}",
+    "sks.cmd.reload.no_permission": "§c[SKS-Core] You do not have permission to run /sks reload.",
+    "sks.cmd.reload.db_path_ignored": "§e[SKS-Core] dbPath change detected and ignored during hot reload (restart required).",
+    "sks.ui.hub.title": "SKS Hub",
+    "sks.ui.prev_page": "Previous",
+    "sks.ui.next_page": "Next",
+    "sks.ui.back": "Back"
+}
