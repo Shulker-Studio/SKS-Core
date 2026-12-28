@@ -1,6 +1,11 @@
 #include "mod/SksCore.h"
 
+#include "event/EventRegistration.h"
+#include "sks/core/Core.h"
+
 #include "ll/api/mod/RegisterHelper.h"
+
+#include <exception>
 
 namespace sks::core {
 
@@ -9,22 +14,48 @@ SksCore& SksCore::getInstance() {
     return instance;
 }
 
+SksCore::SksCore() : mSelf(*ll::mod::NativeMod::current()) {}
+
+SksCore::~SksCore() = default;
+
 bool SksCore::load() {
     getSelf().getLogger().debug("Loading...");
-    // Code for loading the mod goes here.
+    registerCoreReloadEventEmitter();
     return true;
 }
 
 bool SksCore::enable() {
     getSelf().getLogger().debug("Enabling...");
-    // Code for enabling the mod goes here.
     return true;
 }
 
 bool SksCore::disable() {
     getSelf().getLogger().debug("Disabling...");
-    // Code for disabling the mod goes here.
     return true;
+}
+
+DbService& db() {
+    try {
+        return SksCore::getInstance().db();
+    } catch (...) {
+        std::terminate();
+    }
+}
+
+IdentityService& identity() {
+    try {
+        return SksCore::getInstance().identity();
+    } catch (...) {
+        std::terminate();
+    }
+}
+
+UiHubService& uiHub() {
+    try {
+        return SksCore::getInstance().uiHub();
+    } catch (...) {
+        std::terminate();
+    }
 }
 
 } // namespace sks::core

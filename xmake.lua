@@ -11,7 +11,8 @@ option_end()
 -- add_requires("levilamina x.x.x") for a specific version
 -- add_requires("levilamina develop") to use develop version
 -- please note that you should add bdslibrary yourself if using dev version
-add_requires("levilamina", {configs = {target_type = get_config("target_type")}})
+add_requires("levilamina 26.60.*", {configs = {target_type = get_config("target_type")}})
+add_requires("sqlite3")
 
 add_requires("levibuildscript")
 
@@ -41,13 +42,14 @@ target("SKS-Core")
         )
         set_toolchains("clang-cl")
     end
-    add_packages("levilamina")
+    add_defines("SKS_CORE_EXPORT")
+    add_packages("levilamina", "sqlite3")
     set_kind("shared")
     set_languages("c++20")
     set_symbols("debug")
-    add_headerfiles("src/**.h")
+    add_headerfiles("include/(sks/**.h)", "include/(sks/**.hpp)")
     add_files("src/**.cpp")
-    add_includedirs("src")
+    add_includedirs("src", "include")
     if is_config("target_type", "server") then
     --  add_includedirs("src-server")
     --  add_files("src-server/**.cpp")
