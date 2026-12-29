@@ -65,3 +65,16 @@ target("SKS-Core")
     --  add_includedirs("src-client")
     --  add_files("src-client/**.cpp")
     end
+
+target("owner_id_test")
+    set_kind("binary")
+    set_default(false)
+    set_languages("c++20")
+    set_symbols("debug")
+    if is_plat("windows") then
+        add_defines("NOMINMAX", "UNICODE")
+        add_cxflags("/utf-8", "/W4", "/w44265", "/w44289", "/w44296", "/w45263", "/w44738", "/w45204")
+        set_toolchains("clang-cl")
+    end
+    add_includedirs("include")
+    add_files("tests/OwnerIdTest.cpp")
